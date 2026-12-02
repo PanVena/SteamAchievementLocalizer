@@ -30,6 +30,16 @@ def update_version_in_file(file_path: Path, pattern: str, replacement: str, desc
         return False
 
 
+def update_setup_version(setup_file: Path, new_version: str):
+    """Update only the top-level VERSION assignment in setup.py."""
+    return update_version_in_file(
+        setup_file,
+        r'(?m)^VERSION[ \t]*=[ \t]*(?:None|"[^"]*")[ \t]*$',
+        f'VERSION = "{new_version}"',
+        "VERSION in setup.py"
+    )
+
+
 def update_all_versions(new_version: str):
     """Update version in all files"""
     # Validate version format
@@ -90,12 +100,7 @@ def update_all_versions(new_version: str):
     
     # 6. Update setup.py (VERSION variable)
     setup_file = project_root / "setup.py"
-    success &= update_version_in_file(
-        setup_file,
-        r'VERSION\s*=\s*"[^"]*"',
-        f'VERSION = "{new_version}"',
-        "VERSION in setup.py"
-    )
+    success &= update_setup_version(setup_file, new_version)
     
     if success:
         print(f"\n✓ Successfully updated all files to version {new_version}")

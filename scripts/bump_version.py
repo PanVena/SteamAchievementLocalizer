@@ -18,7 +18,7 @@ def update_setup_py(setup_path, new_version):
 
     # Update VERSION variable and plist CFBundleShortVersionString/CFBundleVersion
     patterns = [
-        (r'VERSION = "[^"]*"', f'VERSION = "{new_version}"'),
+        (r'(?m)^VERSION[ \t]*=[ \t]*(?:None|"[^"]*")[ \t]*$', f'VERSION = "{new_version}"'),
         (r"'CFBundleShortVersionString': '[^']*'", f"'CFBundleShortVersionString': '{new_version}'"),
         (r"'CFBundleVersion': '[^']*'", f"'CFBundleVersion': '{new_version}'"),
     ]

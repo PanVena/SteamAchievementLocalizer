@@ -9,7 +9,8 @@ import os
 VERSION = None
 with open("SteamAchievementLocalizer.py", "r", encoding="utf-8") as f:
     for line in f:
-        if line.startswith("APP_VERSION = "0.10.5"')[1]
+        if line.startswith("APP_VERSION = "):
+            VERSION = line.split('"')[1]
             break
 if VERSION is None:
     raise RuntimeError("APP_VERSION not found in SteamAchievementLocalizer.py")
