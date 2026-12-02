@@ -5,6 +5,13 @@ All notable changes to Steam Achievement Localizer will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.5] - Unreleased
+
+### Changed
+
+- Linux AppImages now use PyInstaller. Local builds and GitHub Actions use the same packaging script.
+- New GitHub releases start as drafts so the packages can be tested before publication.
+
 ## [0.10.4] - 2026-12-02
 
 ### Fixed
