@@ -178,22 +178,8 @@ fi
 echo -e "${YELLOW}Створення AppImage...${NC}"
 appimage_name="SteamAchievementLocalizer-linux64.AppImage"
 
-# Use the most compatible compressor supported by the installed mksquashfs.
-if ! command -v mksquashfs &> /dev/null; then
-    echo -e "${RED}Помилка: mksquashfs не встановлено. Встановіть squashfs-tools.${NC}"
-    exit 1
-fi
-
-# Parse the help text even if this mksquashfs build returns a non-zero status for help.
-compression_help=$(mksquashfs -help-section compression 2>&1 || true)
-if grep -Eq '^[[:space:]]*xz([[:space:]]|$)' <<< "$compression_help"; then
-    appimage_compression=xz
-elif grep -Eq '^[[:space:]]*zstd([[:space:]]|$)' <<< "$compression_help"; then
-    appimage_compression=zstd
-else
-    echo -e "${RED}Помилка: mksquashfs не підтримує xz або zstd.${NC}"
-    exit 1
-fi
+# appimagetool may use a different mksquashfs than the one available in PATH.
+appimage_compression=zstd
 echo -e "${GREEN}Компресор AppImage: $appimage_compression${NC}"
 
 # Спроба створити AppImage (з fallback для FUSE)
