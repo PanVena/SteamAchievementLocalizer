@@ -170,14 +170,40 @@ jobs:
           pyinstaller SteamAchievementLocalizer.py `
             --noconfirm `
             --windowed `
+            --strip `
             --name SteamAchievementLocalizer `
             --icon assets/icon.ico `
             --version-file version_info.txt `
             --add-data "assets;assets" `
-            --collect-all PyQt6 `
             --hidden-import PyQt6.sip `
             --hidden-import plugins.http_client `
-            --collect-all urllib3
+            --exclude-module PyQt6.QtPdf `
+            --exclude-module PyQt6.QtOpenGL `
+            --exclude-module PyQt6.QtOpenGLWidgets `
+            --exclude-module PyQt6.QtQml `
+            --exclude-module PyQt6.QtQuick `
+            --exclude-module PyQt6.QtQuickWidgets `
+            --exclude-module PyQt6.QtSql `
+            --exclude-module PyQt6.QtTest `
+            --exclude-module PyQt6.Qt3DCore `
+            --exclude-module PyQt6.Qt3DInput `
+            --exclude-module PyQt6.Qt3DLogic `
+            --exclude-module PyQt6.Qt3DRender `
+            --exclude-module PyQt6.Qt3DAnimation `
+            --exclude-module PyQt6.QtBluetooth `
+            --exclude-module PyQt6.QtNfc `
+            --exclude-module PyQt6.QtNetworkAuth `
+            --exclude-module PyQt6.QtPositioning `
+            --exclude-module PyQt6.QtSensors `
+            --exclude-module PyQt6.QtSerialPort `
+            --exclude-module PyQt6.QtMultimedia `
+            --exclude-module PyQt6.QtMultimediaWidgets `
+            --exclude-module PyQt6.QtWebEngineCore `
+            --exclude-module PyQt6.QtWebEngineWidgets `
+            --exclude-module PyQt6.QtWebSockets `
+            --exclude-module PyQt6.QtDesigner `
+            --exclude-module PyQt6.QtHelp `
+            --exclude-module PyQt6.QtXml
 
           Write-Host "Listing dist/:"
           Get-ChildItem dist -Recurse | Format-Table -AutoSize
@@ -210,7 +236,7 @@ jobs:
           Copy-Item CHANGELOG.md -Destination $tempPath -ErrorAction SilentlyContinue
 
           Push-Location dist
-          7z a -tzip "..\$zipName" "$newFolderName" -r
+          7z a -tzip -mx9 "..\$zipName" "$newFolderName" -r
           Pop-Location
 
           $zipPath = Join-Path (Get-Location) $zipName

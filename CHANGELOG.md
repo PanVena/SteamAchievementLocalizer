@@ -10,8 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Linux AppImages now use PyInstaller. Local builds and GitHub Actions use the same packaging script.
-- AppImage packaging uses zstd compression supported by the runner's `mksquashfs`.
+- AppImage packaging uses xz compression for broad compatibility and a smaller package.
 - The bundled Steam game catalog is compressed while retaining offline lookup across platforms.
+- Release packages exclude unused Qt modules and payloads, and strip debugging symbols from bundled binaries.
+- The Linux AppImage size was reduced from approximately 67 MB to 54 MB.
+- Windows ZIP packages use maximum compression.
 
 ### Infrastructure
 

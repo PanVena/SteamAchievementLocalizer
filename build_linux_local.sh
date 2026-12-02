@@ -28,7 +28,38 @@ mkdir -p "$appdir/usr/bin" "$appdir/usr/share/icons/hicolor/256x256/apps" "$appd
 
 "${PYTHON:-python3}" -m PyInstaller --noconfirm --clean --onedir \
     --distpath "$appdir/usr/bin" --workpath "$build_dir/work" --specpath "$build_dir" \
-    --add-data "$PWD/assets:assets" SteamAchievementLocalizer.py
+    --add-data "$PWD/assets:assets" \
+    --strip \
+    --exclude-module PyQt6.QtPdf \
+    --exclude-module PyQt6.QtOpenGL \
+    --exclude-module PyQt6.QtOpenGLWidgets \
+    --exclude-module PyQt6.QtQml \
+    --exclude-module PyQt6.QtQuick \
+    --exclude-module PyQt6.QtQuickWidgets \
+    --exclude-module PyQt6.QtSql \
+    --exclude-module PyQt6.QtTest \
+    --exclude-module PyQt6.Qt3DCore \
+    --exclude-module PyQt6.Qt3DInput \
+    --exclude-module PyQt6.Qt3DLogic \
+    --exclude-module PyQt6.Qt3DRender \
+    --exclude-module PyQt6.Qt3DAnimation \
+    --exclude-module PyQt6.QtBluetooth \
+    --exclude-module PyQt6.QtNfc \
+    --exclude-module PyQt6.QtNetworkAuth \
+    --exclude-module PyQt6.QtPositioning \
+    --exclude-module PyQt6.QtSensors \
+    --exclude-module PyQt6.QtSerialPort \
+    --exclude-module PyQt6.QtMultimedia \
+    --exclude-module PyQt6.QtMultimediaWidgets \
+    --exclude-module PyQt6.QtWebEngineCore \
+    --exclude-module PyQt6.QtWebEngineWidgets \
+    --exclude-module PyQt6.QtWebSockets \
+    --exclude-module PyQt6.QtDesigner \
+    --exclude-module PyQt6.QtHelp \
+    --exclude-module PyQt6.QtXml \
+    --hidden-import PyQt6.sip \
+    --hidden-import plugins.http_client \
+    SteamAchievementLocalizer.py
 
 # Keep Qt widget translations for the languages offered by the application.
 qt_translations="$appdir/usr/bin/SteamAchievementLocalizer/_internal/PyQt6/Qt6/translations"
@@ -36,6 +67,47 @@ if [ -d "$qt_translations" ]; then
     find "$qt_translations" -type f -name '*.qm' \
         ! -name qtbase_uk.qm ! -name qtbase_pl.qm ! -name qtbase_zh_CN.qm -delete
 fi
+
+# Remove Qt payloads that are not used by the desktop widgets, HTTP client or icons.
+dist_root="$appdir/usr/bin/SteamAchievementLocalizer"
+qt_plugins="$dist_root/_internal/PyQt6/Qt6/plugins"
+if [ -d "$qt_plugins" ]; then
+    find "$qt_plugins/platforms" -type f \
+        ! -name libqxcb.so ! -name libqwayland.so ! -name libqwayland-generic.so -delete 2>/dev/null || true
+    find "$qt_plugins/imageformats" -type f \
+        ! -name libqico.so ! -name libqjpeg.so ! -name libqpng.so -delete 2>/dev/null || true
+    find "$qt_plugins" -type d \( -name iconengines -o -name egldeviceintegrations \
+        -o -name generic -o -name xcbglintegrations -o -name platformthemes \
+        -o -name platforminputcontexts -o -name printsupport \
+        -o -name tls \) -prune -exec rm -rf {} + 2>/dev/null || true
+fi
+
+rm -rf "$dist_root/_internal/PyQt6/Qt6/qml"
+
+rm -f \
+    "$dist_root/_internal/PyQt6/Qt6/lib/libQt6Pdf.so.6" \
+    "$dist_root/_internal/PyQt6/Qt6/lib/libQt6OpenGL.so.6" \
+    "$dist_root/_internal/PyQt6/Qt6/lib/libQt6Svg.so.6" \
+    "$dist_root/_internal/PyQt6/Qt6/lib/libQt6EglFSDeviceIntegration.so.6" \
+    "$dist_root/_internal/PyQt6/Qt6/lib/libQt6WlShellIntegration.so.6"
+
+rm -f \
+    "$dist_root/_internal/libgtk-3.so.0" \
+    "$dist_root/_internal/libgdk-3.so.0" \
+    "$dist_root/_internal/libgdk_pixbuf-2.0.so.0" \
+    "$dist_root/_internal/libglycin-2.so.0" \
+    "$dist_root/_internal/libgdk_pixbuf-2.0.so.0" \
+    "$dist_root/_internal/libcairo-gobject.so.2" \
+    "$dist_root/_internal/libcairo.so.2" \
+    "$dist_root/_internal/libepoxy.so.0" \
+    "$dist_root/_internal/libpango-1.0.so.0" \
+    "$dist_root/_internal/libpangocairo-1.0.so.0"
+
+find "$dist_root/_internal/python3.12/lib-dynload" -type f \
+    \( -name '_codecs_cn*.so' -o -name '_codecs_hk*.so' -o -name '_codecs_iso2022*.so' \
+       -o -name '_codecs_jp*.so' -o -name '_codecs_kr*.so' -o -name '_codecs_tw*.so' \) -delete
+
+find "$dist_root" -type f \( -name '*.so' -o -perm /111 \) -exec strip --strip-unneeded {} + 2>/dev/null || true
 
 # Конвертація іконки
 echo -e "${YELLOW}Конвертація іконки...${NC}"
@@ -107,11 +179,11 @@ echo -e "${YELLOW}Створення AppImage...${NC}"
 appimage_name="SteamAchievementLocalizer-linux64.AppImage"
 
 # Спроба створити AppImage (з fallback для FUSE)
-if ARCH=x86_64 ./appimagetool --comp zstd "$appdir" "$appimage_name" 2>/dev/null; then
+if ARCH=x86_64 ./appimagetool --comp xz "$appdir" "$appimage_name" 2>/dev/null; then
     echo -e "${GREEN}AppImage створено (нативний режим)${NC}"
 else
     echo -e "${YELLOW}Нативний режим не вдався, використовую --appimage-extract-and-run...${NC}"
-    ARCH=x86_64 ./appimagetool --appimage-extract-and-run --comp zstd "$appdir" "$appimage_name"
+    ARCH=x86_64 ./appimagetool --appimage-extract-and-run --comp xz "$appdir" "$appimage_name"
     echo -e "${GREEN}AppImage створено (extract-and-run режим)${NC}"
 fi
 
