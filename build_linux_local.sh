@@ -107,11 +107,11 @@ echo -e "${YELLOW}Створення AppImage...${NC}"
 appimage_name="SteamAchievementLocalizer-linux64.AppImage"
 
 # Спроба створити AppImage (з fallback для FUSE)
-if ARCH=x86_64 ./appimagetool --comp xz "$appdir" "$appimage_name" 2>/dev/null; then
+if ARCH=x86_64 ./appimagetool --comp zstd "$appdir" "$appimage_name" 2>/dev/null; then
     echo -e "${GREEN}AppImage створено (нативний режим)${NC}"
 else
     echo -e "${YELLOW}Нативний режим не вдався, використовую --appimage-extract-and-run...${NC}"
-    ARCH=x86_64 ./appimagetool --appimage-extract-and-run --comp xz "$appdir" "$appimage_name"
+    ARCH=x86_64 ./appimagetool --appimage-extract-and-run --comp zstd "$appdir" "$appimage_name"
     echo -e "${GREEN}AppImage створено (extract-and-run режим)${NC}"
 fi
 
