@@ -618,6 +618,7 @@ jobs:
       - name: Create or update draft release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.build_windows.outputs.tag }}
           APP_VERSION: ${{ needs.build_windows.outputs.app_version }}
           BUILD_MODE: ${{ needs.build_windows.outputs.build_mode }}
