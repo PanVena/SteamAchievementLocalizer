@@ -4,6 +4,7 @@ import sys
 import re
 import os
 import json
+import lzma
 import time
 import webbrowser
 import subprocess
@@ -38,7 +39,7 @@ if sys.platform == "win32":
 APP_VERSION = "0.10.4" 
 
 LOCALES_DIR = "assets/locales"
-STEAM_APP_LIST_CACHE = "assets/steam.api.allgamenames.json"
+STEAM_APP_LIST_CACHE = "assets/steam.api.allgamenames.json.xz"
 
 def load_available_locales():
     """Load available locales from the locales directory"""
@@ -2583,20 +2584,8 @@ class BinParserGUI(QMainWindow):
         return version_number
 
     def load_steam_game_names(self):
-        """Load Steam game names from JSON file"""
-        json_path = resource_path("assets/steam.api.allgamenames.json")
-        try:
-            with open(json_path, 'r', encoding='utf-8') as f:
-                data = json.load(f)
-                # Create a dictionary mapping appid to name for fast lookup
-                games_dict = {}
-                for app in data.get('applist', {}).get('apps', []):
-                    games_dict[str(app['appid'])] = app['name']
-                return games_dict
-        except Exception as e:
-            print(f"Failed to load Steam game names: {e}")
-            return {}
-    
+        return self.load_steam_app_list()
+
     def show_progress(self, message=None, total=1):
         """Show progress bar in status bar for batch operations"""
         if message is None:
@@ -2631,7 +2620,7 @@ class BinParserGUI(QMainWindow):
         cache_path = resource_path(STEAM_APP_LIST_CACHE)
         if os.path.exists(cache_path):
             try:
-                with open(cache_path, 'r', encoding='utf-8') as f:
+                with lzma.open(cache_path, 'rt', encoding='utf-8') as f:
                     data = json.load(f)
                     # Convert list to dict for O(1) lookup: {appid: name}
                     return {str(app['appid']): app['name'] for app in data.get('applist', {}).get('apps', [])}
@@ -2704,7 +2693,7 @@ class BinParserGUI(QMainWindow):
         
         Priority order (offline-first):
         1. QSettings cache (fastest, most recent)
-        2. Local JSON file (steam.api.allgamenames.json - works offline)
+        2. Bundled Steam app list (works offline)
         3. Steam API (requires internet, only for games not in JSON)
         
         This ensures the app works offline for games in the JSON database,

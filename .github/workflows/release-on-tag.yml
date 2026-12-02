@@ -140,7 +140,6 @@ jobs:
             --icon assets/icon.ico `
             --version-file version_info.txt `
             --add-data "assets;assets" `
-            --collect-all PyQt6 `
             --hidden-import PyQt6.sip `
             --hidden-import plugins.http_client `
             --collect-all urllib3
@@ -375,6 +374,8 @@ jobs:
             --remove-output \
             --output-dir=dist \
             --plugin-enable=pyqt6 \
+            --noinclude-dlls='PyQt6/Qt6/plugins/imageformats/libqpdf.so' \
+            --noinclude-dlls='libQt6Pdf.so*' \
             --include-data-dir=assets=assets \
             --include-package=certifi \
             --include-package-data=certifi \

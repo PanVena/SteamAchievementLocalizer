@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.10.4] - 2026-12-02
 
+### Changed
+
+- Compressed the bundled Steam game catalog from 13.69 to 2.49 MiB. All 274,879 game names remain available offline.
+- Removed unused Qt PDF support from the Linux package. Together with catalog compression, this reduced the locally built AppImage from 52.81 to 48.55 MiB (8.1%).
+- Windows builds now let PyInstaller select the Qt dependencies used by the app instead of bundling the entire PyQt6 package.
+
 ### Fixed
 
 - Hidden achievement descriptions no longer gain a trailing semicolon when the Steam schema stores the hidden flag as an integer.

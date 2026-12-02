@@ -15,7 +15,7 @@ with open("SteamAchievementLocalizer.py", "r", encoding="utf-8") as f:
 
 APP = ['SteamAchievementLocalizer.py']
 DATA_FILES = [
-    ('assets', ['assets/icon.icns']),
+    ('assets', ['assets/icon.icns', 'assets/steam.api.allgamenames.json.xz']),
     ('assets/locales', [
         'assets/locales/lang_en.json',
         'assets/locales/lang_pl.json',
@@ -28,7 +28,6 @@ DATA_FILES = [
         'assets/themes/femboy.json',
         'assets/themes/light.json',
         'assets/themes/system.json',
-        'assets/steam.api.allgamenames.json',
     ]),
 ]
 
