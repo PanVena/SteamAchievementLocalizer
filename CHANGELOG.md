@@ -5,14 +5,20 @@ All notable changes to Steam Achievement Localizer will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.10.5] - Unreleased
+## [0.10.5] - 2026-12-02
 
 ### Changed
 
 - Linux AppImages now use PyInstaller. Local builds and GitHub Actions use the same packaging script.
-- New GitHub releases start as drafts so the packages can be tested before publication.
+- The bundled Steam game catalog is compressed while retaining offline lookup across platforms.
 
-## [0.10.4] - 2026-12-02
+### Infrastructure
+
+- Windows, Linux, and macOS builds now run in parallel. Once all three succeed, the workflow creates or updates a GitHub release as a draft with all platform packages. It does not publish automatically and will not overwrite a published release.
+- A manual branch-preview mode builds the selected branch commit and creates a uniquely tagged draft for pre-merge testing.
+- macOS package metadata reads its version from `APP_VERSION`; the Windows release builder generates executable version metadata from the same value.
+
+## [0.10.4] - 2026-12-02 - deleted
 
 ### Fixed
 

@@ -6,16 +6,18 @@ from setuptools import setup
 import os
 
 # Get version from source
-VERSION = "0.10.5"
+VERSION = None
 with open("SteamAchievementLocalizer.py", "r", encoding="utf-8") as f:
     for line in f:
-        if "APP_VERSION" in line:
+        if line.startswith("APP_VERSION = "):
             VERSION = line.split('"')[1]
             break
+if VERSION is None:
+    raise RuntimeError("APP_VERSION not found in SteamAchievementLocalizer.py")
 
 APP = ['SteamAchievementLocalizer.py']
 DATA_FILES = [
-    ('assets', ['assets/icon.icns']),
+    ('assets', ['assets/icon.icns', 'assets/steam.api.allgamenames.json.xz']),
     ('assets/locales', [
         'assets/locales/lang_en.json',
         'assets/locales/lang_pl.json',
@@ -28,7 +30,6 @@ DATA_FILES = [
         'assets/themes/femboy.json',
         'assets/themes/light.json',
         'assets/themes/system.json',
-        'assets/steam.api.allgamenames.json',
     ]),
 ]
 

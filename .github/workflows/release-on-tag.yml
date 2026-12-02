@@ -6,6 +6,14 @@ on:
       - "v*"
   workflow_dispatch:
     inputs:
+      mode:
+        description: "Зібрати реліз із тега або preview-чернетку з вибраної гілки"
+        type: choice
+        options:
+          - release
+          - branch-preview
+        default: release
+        required: true
       tag:
         description: "Існуючий тег (vX.Y.Z). Порожньо => візьме останній."
         required: false
@@ -18,6 +26,12 @@ permissions:
 jobs:
   build_windows:
     runs-on: windows-latest
+    outputs:
+      app_version: ${{ steps.ver.outputs.app_version }}
+      tag: ${{ steps.ver.outputs.release_tag }}
+      build_mode: ${{ steps.picktag.outputs.build_mode }}
+      source_ref: ${{ steps.picktag.outputs.tag }}
+      source_sha: ${{ steps.picktag.outputs.source_sha }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -28,9 +42,15 @@ jobs:
         id: picktag
         shell: bash
         run: |
+          BUILD_MODE="${{ inputs.mode }}"
+          if [ -z "$BUILD_MODE" ]; then
+            BUILD_MODE=release
+          fi
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             git fetch --tags --force
-            if [ -n "${{ github.event.inputs.tag }}" ]; then
+            if [ "$BUILD_MODE" = "branch-preview" ]; then
+              TAG="$GITHUB_REF_NAME"
+            elif [ -n "${{ github.event.inputs.tag }}" ]; then
               TAG="${{ github.event.inputs.tag }}"
             else
               TAG=$(git describe --tags "$(git rev-list --tags --max-count=1)")
@@ -44,9 +64,15 @@ jobs:
           else
             TAG="${GITHUB_REF_NAME}"
           fi
-          echo "Using tag: $TAG"
+          echo "Using source ref: $TAG ($BUILD_MODE)"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          git checkout "$TAG"
+          echo "build_mode=$BUILD_MODE" >> "$GITHUB_OUTPUT"
+          echo "source_sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          if [ "$BUILD_MODE" = "branch-preview" ]; then
+            git checkout "$GITHUB_SHA"
+          else
+            git checkout "$TAG"
+          fi
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -71,6 +97,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
 
+          $buildMode = "${{ steps.picktag.outputs.build_mode }}"
           $tag = "${{ steps.picktag.outputs.tag }}"      
           $tagNoV = $tag.TrimStart('v')
 
@@ -81,11 +108,18 @@ jobs:
           $srcVersion = $match.Matches[0].Groups[1].Value
           Write-Host "Source version: $srcVersion | Tag version: $tagNoV"
 
-          if ($srcVersion -ne $tagNoV) {
+          if ($buildMode -ne "branch-preview" -and $srcVersion -ne $tagNoV) {
             Write-Error "ERROR: APP_VERSION ($srcVersion) != tag ($tagNoV)"
           }
 
+          $releaseTag = $tag
+          if ($buildMode -eq "branch-preview") {
+            $shortSha = $env:GITHUB_SHA.Substring(0, 12)
+            $releaseTag = "v$srcVersion-preview.$shortSha"
+          }
+
           "app_version=$srcVersion" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "release_tag=$releaseTag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
 
       - name: Update version_info.txt
         shell: powershell
@@ -193,6 +227,8 @@ jobs:
       - name: Generate release notes
         id: notes
         shell: powershell
+        env:
+          BUILD_MODE: ${{ steps.picktag.outputs.build_mode }}
         run: |
           $version = "${{ steps.ver.outputs.app_version }}"
           
@@ -200,15 +236,23 @@ jobs:
           $changelogContent = ""
           if (Test-Path "CHANGELOG.md") {
             $changelog = Get-Content "CHANGELOG.md" -Raw
-            # Extract section for current version
-            $pattern = "(?ms)## \[?v?$version\]?.*?(?=## \[?v?\d|\z)"
+            if ($env:BUILD_MODE -eq "branch-preview") {
+              $pattern = "(?ms)## \[.*?Unreleased.*?(?=## \[?v?\d|\z)"
+            } else {
+              $pattern = "(?ms)## \[?v?$version\]?.*?(?=## \[?v?\d|\z)"
+            }
             if ($changelog -match $pattern) {
               $changelogContent = $matches[0].Trim()
             }
           }
+
+          $releaseLabel = ""
+          if ($env:BUILD_MODE -eq "branch-preview") {
+            $releaseLabel = " (branch preview)"
+          }
           
           $notesContent = @"
-          ## Steam Achievement Localizer v$version
+          ## Steam Achievement Localizer v$version$releaseLabel
 
           ---
           
@@ -248,29 +292,15 @@ jobs:
       - name: Upload artifact (CI record)
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ steps.artifact.outputs.artifact_name }}
-          path: ${{ steps.artifact.outputs.file }}
-
-      - name: Create or Update Release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        shell: bash
-        run: |
-          TAG="${{ steps.picktag.outputs.tag }}"
-          TITLE="Steam Achievement Localizer by Pan_Vena v${{ steps.ver.outputs.app_version }}"
-          ASSET="${{ steps.artifact.outputs.file }}"
-          NOTES_FILE="${{ steps.notes.outputs.notes_file }}"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "Release exists, updating..."
-            gh release upload "$TAG" "$ASSET" --clobber
-            gh release edit "$TAG" --title "$TITLE" --notes-file "$NOTES_FILE"
-          else
-            gh release create "$TAG" "$ASSET" --draft --title "$TITLE" --notes-file "$NOTES_FILE"
-          fi
+          name: windows-build-v${{ steps.ver.outputs.app_version }}
+          path: |
+            SteamAchievementLocalizer-win64.zip
+            release-notes.md
 
   build_linux:
     runs-on: ubuntu-22.04
-    needs: build_windows
+    outputs:
+      app_version: ${{ steps.ver.outputs.app_version }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -281,9 +311,15 @@ jobs:
         id: picktag
         shell: bash
         run: |
+          BUILD_MODE="${{ inputs.mode }}"
+          if [ -z "$BUILD_MODE" ]; then
+            BUILD_MODE=release
+          fi
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             git fetch --tags --force
-            if [ -n "${{ github.event.inputs.tag }}" ]; then
+            if [ "$BUILD_MODE" = "branch-preview" ]; then
+              TAG="$GITHUB_REF_NAME"
+            elif [ -n "${{ github.event.inputs.tag }}" ]; then
               TAG="${{ github.event.inputs.tag }}"
             else
               TAG=$(git describe --tags "$(git rev-list --tags --max-count=1)")
@@ -296,9 +332,14 @@ jobs:
           else
             TAG="${GITHUB_REF_NAME}"
           fi
-          echo "Using tag: $TAG"
+          echo "Using source ref: $TAG ($BUILD_MODE)"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          git checkout "$TAG"
+          echo "build_mode=$BUILD_MODE" >> "$GITHUB_OUTPUT"
+          if [ "$BUILD_MODE" = "branch-preview" ]; then
+            git checkout "$GITHUB_SHA"
+          else
+            git checkout "$TAG"
+          fi
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -349,7 +390,7 @@ jobs:
           srcVersion=$(grep -oP 'APP_VERSION *= *"\K[0-9]+\.[0-9]+\.[0-9]+' SteamAchievementLocalizer.py)
           echo "Source version: $srcVersion | Tag version: $tagNoV"
 
-          if [ "$srcVersion" != "$tagNoV" ]; then
+          if [ "${{ steps.picktag.outputs.build_mode }}" != "branch-preview" ] && [ "$srcVersion" != "$tagNoV" ]; then
             echo "ERROR: APP_VERSION ($srcVersion) != tag ($tagNoV)"
             exit 1
           fi
@@ -368,21 +409,10 @@ jobs:
           name: linux-appimage-v${{ steps.ver.outputs.app_version }}
           path: ${{ steps.artifact.outputs.appimage_file }}
 
-      - name: Upload to release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          TAG="${{ steps.picktag.outputs.tag }}"
-
-          echo "Uploading AppImage to existing release $TAG"
-
-          gh release upload "$TAG" "${{ steps.artifact.outputs.appimage_file }}" --clobber
-
-          echo "AppImage uploaded successfully!"
-
   build_macos:
     runs-on: macos-latest
-    needs: build_windows
+    outputs:
+      app_version: ${{ steps.ver.outputs.app_version }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -393,9 +423,15 @@ jobs:
         id: picktag
         shell: bash
         run: |
+          BUILD_MODE="${{ inputs.mode }}"
+          if [ -z "$BUILD_MODE" ]; then
+            BUILD_MODE=release
+          fi
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             git fetch --tags --force
-            if [ -n "${{ github.event.inputs.tag }}" ]; then
+            if [ "$BUILD_MODE" = "branch-preview" ]; then
+              TAG="$GITHUB_REF_NAME"
+            elif [ -n "${{ github.event.inputs.tag }}" ]; then
               TAG="${{ github.event.inputs.tag }}"
             else
               TAG=$(git describe --tags "$(git rev-list --tags --max-count=1)")
@@ -408,9 +444,14 @@ jobs:
           else
             TAG="${GITHUB_REF_NAME}"
           fi
-          echo "Using tag: $TAG"
+          echo "Using source ref: $TAG ($BUILD_MODE)"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          git checkout "$TAG"
+          echo "build_mode=$BUILD_MODE" >> "$GITHUB_OUTPUT"
+          if [ "$BUILD_MODE" = "branch-preview" ]; then
+            git checkout "$GITHUB_SHA"
+          else
+            git checkout "$TAG"
+          fi
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -434,7 +475,7 @@ jobs:
           srcVersion=$(grep -oE 'APP_VERSION = "[0-9]+\.[0-9]+\.[0-9]+"' SteamAchievementLocalizer.py | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')
           echo "Source version: $srcVersion | Tag version: $tagNoV"
 
-          if [ "$srcVersion" != "$tagNoV" ]; then
+          if [ "${{ steps.picktag.outputs.build_mode }}" != "branch-preview" ] && [ "$srcVersion" != "$tagNoV" ]; then
             echo "ERROR: APP_VERSION ($srcVersion) != tag ($tagNoV)"
             exit 1
           fi
@@ -527,14 +568,64 @@ jobs:
           name: macos-dmg-v${{ steps.ver.outputs.app_version }}
           path: ${{ steps.artifact.outputs.dmg_file }}
 
-      - name: Upload to release
+  publish_draft:
+    runs-on: ubuntu-latest
+    needs: [build_windows, build_linux, build_macos]
+    steps:
+      - name: Download Windows build and release notes
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-build-v${{ needs.build_windows.outputs.app_version }}
+          path: release-assets/windows
+
+      - name: Download Linux build
+        uses: actions/download-artifact@v4
+        with:
+          name: linux-appimage-v${{ needs.build_windows.outputs.app_version }}
+          path: release-assets/linux
+
+      - name: Download macOS build
+        uses: actions/download-artifact@v4
+        with:
+          name: macos-dmg-v${{ needs.build_windows.outputs.app_version }}
+          path: release-assets/macos
+
+      - name: Create or update draft release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.build_windows.outputs.tag }}
+          APP_VERSION: ${{ needs.build_windows.outputs.app_version }}
+          BUILD_MODE: ${{ needs.build_windows.outputs.build_mode }}
+          SOURCE_REF: ${{ needs.build_windows.outputs.source_ref }}
+          SOURCE_SHA: ${{ needs.build_windows.outputs.source_sha }}
         run: |
-          TAG="${{ steps.picktag.outputs.tag }}"
+          title="Steam Achievement Localizer by Pan_Vena v$APP_VERSION"
+          notes="release-assets/windows/release-notes.md"
+          assets=(
+            "release-assets/windows/SteamAchievementLocalizer-win64.zip"
+            "release-assets/linux/SteamAchievementLocalizer-linux64.AppImage"
+            "release-assets/macos/SteamAchievementLocalizer-macOS.dmg"
+          )
+          target_args=()
 
-          echo "Uploading DMG to existing release $TAG"
+          if [ "$BUILD_MODE" = "branch-preview" ]; then
+            title="$title (branch preview: $SOURCE_REF)"
+            target_args=(--target "$SOURCE_SHA")
+          fi
 
-          gh release upload "$TAG" "${{ steps.artifact.outputs.dmg_file }}" --clobber
+          for asset in "${assets[@]}"; do
+            test -f "$asset" || { echo "Missing build artifact: $asset" >&2; exit 1; }
+          done
+          test -f "$notes" || { echo "Missing release notes: $notes" >&2; exit 1; }
 
-          echo "DMG uploaded successfully!"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            is_draft=$(gh release view "$TAG" --json isDraft --jq '.isDraft')
+            if [ "$is_draft" != "true" ]; then
+              echo "Refusing to overwrite published release $TAG" >&2
+              exit 1
+            fi
+            gh release upload "$TAG" "${assets[@]}" --clobber
+            gh release edit "$TAG" --title "$title" --notes-file "$notes"
+          else
+            gh release create "$TAG" "${assets[@]}" "${target_args[@]}" --draft --title "$title" --notes-file "$notes"
+          fi
