@@ -265,7 +265,7 @@ jobs:
             gh release upload "$TAG" "$ASSET" --clobber
             gh release edit "$TAG" --title "$TITLE" --notes-file "$NOTES_FILE"
           else
-            gh release create "$TAG" "$ASSET" --title "$TITLE" --notes-file "$NOTES_FILE"
+            gh release create "$TAG" "$ASSET" --draft --title "$TITLE" --notes-file "$NOTES_FILE"
           fi
 
   build_linux:
@@ -338,14 +338,7 @@ jobs:
       - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt
-          python -m pip install certifi
-          python -m pip install requests
-          python -m pip install --upgrade nuitka ordered-set zstandard
-          python -c "import PyQt6; print('PyQt6 successfully imported')"
-          python -c "from PyQt6 import QtCore; print(f'Qt version: {QtCore.QT_VERSION_STR}')"
-          python -c "import certifi; print(f'certifi CA bundle: {certifi.where()}')"
-          python -c "import os, certifi; print(f'CA bundle exists: {os.path.exists(certifi.where())}')"
+          python -m pip install -r requirements.txt pyinstaller
 
       - name: Verify version matches tag
         id: ver
@@ -363,123 +356,11 @@ jobs:
 
           echo "app_version=$srcVersion" >> "$GITHUB_OUTPUT"
 
-      - name: Build Nuitka standalone
-        run: |
-          rm -rf dist build *.build
-
-          export DISPLAY=:99
-          Xvfb :99 -screen 0 1024x768x24 > /dev/null 2>&1 &
-          sleep 3
-
-          python -m nuitka SteamAchievementLocalizer.py --standalone \
-            --remove-output \
-            --output-dir=dist \
-            --plugin-enable=pyqt6 \
-            --include-data-dir=assets=assets \
-            --include-package=certifi \
-            --include-package-data=certifi \
-            --include-package=requests \
-            --include-package=urllib3 \
-            --include-module=plugins.http_client \
-            --assume-yes-for-downloads \
-            --show-progress
-
-          echo "Listing dist/:"
-          ls -la dist/
-
-      - name: Download appimagetool
-        run: |
-          wget -q https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage -O appimagetool
-          chmod +x appimagetool
-
-      - name: Create AppImage
+      - name: Build Linux AppImage with PyInstaller
         id: artifact
         run: |
-          version="${{ steps.ver.outputs.app_version }}"
-          
-          # Find the Nuitka output directory
-          nuitka_dir=$(find dist -maxdepth 1 -type d -name "SteamAchievementLocalizer*" | head -n1)
-          if [ -z "$nuitka_dir" ]; then
-            echo "No Nuitka output directory found"
-            exit 1
-          fi
-          
-          # Create AppDir structure
-          appdir="SteamAchievementLocalizer.AppDir"
-          mkdir -p "$appdir/usr/bin"
-          mkdir -p "$appdir/usr/share/icons/hicolor/256x256/apps"
-          mkdir -p "$appdir/usr/share/applications"
-          
-          # Copy everything from Nuitka output to AppDir
-          cp -r "$nuitka_dir"/* "$appdir/usr/bin/"
-          
-          # Find the actual executable name (Nuitka creates .bin on Linux)
-          exe_file=$(find "$appdir/usr/bin" -maxdepth 1 -name "SteamAchievementLocalizer*" -type f -executable | head -n1)
-          exe_name=$(basename "$exe_file")
-          echo "Found executable: $exe_name"
-          
-          # Copy icon - appimagetool needs icon in AppDir root as PNG
-          if [ -f "assets/icon.ico" ]; then
-            # Convert ico to png using ImageMagick - use [4] for 256x256 resolution
-            convert "assets/icon.ico[4]" "$appdir/steamachievementlocalizer.png"
-            convert "assets/icon.ico[4]" "$appdir/usr/share/icons/hicolor/256x256/apps/steamachievementlocalizer.png"
-            echo "Icon converted and copied successfully"
-            ls -la "$appdir/steamachievementlocalizer.png"
-          fi
-          
-          # Create .desktop file
-          cat > "$appdir/steamachievementlocalizer.desktop" << 'DESKTOP_EOF'
-          [Desktop Entry]
-          Type=Application
-          Name=Steam Achievement Localizer
-          GenericName=Achievement Localizer
-          Comment=Localize Steam achievement files
-          Exec=SteamAchievementLocalizer
-          Icon=steamachievementlocalizer
-          Categories=Utility;Game;
-          Terminal=false
-          StartupNotify=true
-          Keywords=steam;achievements;localization;translation;
-          X-AppImage-Version=$version
-          X-AppImage-Author=Pan Vena
-          X-AppImage-License=MIT
-          X-AppImage-URL=https://github.com/PanVena/SteamAchievementLocalizer
-          DESKTOP_EOF
-          # Remove leading spaces from desktop file
-          sed -i 's/^          //' "$appdir/steamachievementlocalizer.desktop"
-          
-          cp "$appdir/steamachievementlocalizer.desktop" "$appdir/usr/share/applications/"
-          
-          # Create AppRun script - use the actual executable name found earlier
-          cat > "$appdir/AppRun" << APPRUN_EOF
-          #!/bin/bash
-          SELF=\$(readlink -f "\$0")
-          HERE=\${SELF%/*}
-          export PATH="\${HERE}/usr/bin:\${PATH}"
-          export LD_LIBRARY_PATH="\${HERE}/usr/bin:\${LD_LIBRARY_PATH}"
-          export QT_PLUGIN_PATH="\${HERE}/usr/bin"
-          cd "\${HERE}/usr/bin"
-          exec "\${HERE}/usr/bin/$exe_name" "\$@"
-          APPRUN_EOF
-          # Remove leading spaces from AppRun
-          sed -i 's/^          //' "$appdir/AppRun"
-          chmod +x "$appdir/AppRun"
-          
-          echo "AppRun contents:"
-          cat "$appdir/AppRun"
-          
-          # Build AppImage (fixed name for direct download links)
-          appimage_name="SteamAchievementLocalizer-linux64.AppImage"
-          
-          # Use FUSE workaround for GitHub Actions
-          ARCH=x86_64 ./appimagetool --appimage-extract-and-run "$appdir" "$appimage_name"
-          
-          chmod +x "$appimage_name"
-          
-          echo "Created: $appimage_name"
-          ls -la "$appimage_name"
-          
-          echo "appimage_file=$appimage_name" >> "$GITHUB_OUTPUT"
+          PYTHON=python bash build_linux_local.sh
+          echo "appimage_file=SteamAchievementLocalizer-linux64.AppImage" >> "$GITHUB_OUTPUT"
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
