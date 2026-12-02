@@ -5,6 +5,17 @@ All notable changes to Steam Achievement Localizer will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.4] - 2026-12-02
+
+### Fixed
+
+- Hidden achievement descriptions no longer gain a trailing semicolon when the Steam schema stores the hidden flag as an integer.
+- Achievement icons now load from Steam’s current image URL, including all ten icons in *Funeral for the Sun*.
+
+### Infrastructure
+
+- The version bump workflow now starts the Windows, Linux, and macOS release workflow for the tag it just pushed. If GitHub rejects the build request, the version bump workflow reports the failure.
+
 ## [0.10.3] - 2026-11-11
 ### Changed
 - **Startup Cleanup**: On first launch after updating, clear cached Steam game names and achievement icons, and remove this app's legacy generic binary-file association from user-level Linux desktop settings.

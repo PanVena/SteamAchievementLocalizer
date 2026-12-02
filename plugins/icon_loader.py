@@ -38,10 +38,9 @@ class IconLoader:
         # Remove extension and invalid characters if present
         icon_hash = icon_hash.strip().strip('\x00\x08\r\n').replace('.jpg', '').replace('.png', '')
         
-        # Steam CDN URL format: http://media.steampowered.com/steamcommunity/public/images/apps/{app_id}/{hash}.jpg
         # If no app_id provided, use generic CDN (may not work for all icons)
         if app_id:
-            return f"http://media.steampowered.com/steamcommunity/public/images/apps/{app_id}/{icon_hash}.jpg"
+            return f"https://shared.fastly.steamstatic.com/community_assets/images/apps/{app_id}/{icon_hash}.jpg"
         else:
             # Fallback to cloudflare CDN (may not have all icons)
             return f"https://cdn.cloudflare.steamstatic.com/steamcommunity/public/images/apps/{icon_hash}.jpg"

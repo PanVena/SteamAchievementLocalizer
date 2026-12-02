@@ -65,12 +65,12 @@ class BinaryParser:
     
     def extract_words(self, chunk: bytes) -> List[str]:
         """Extract words from binary chunk, filtering out excluded words"""
-        pattern = re.compile(b'\x01(.*?)\x00|\x02english\x00', re.DOTALL)
+        pattern = re.compile(b'\x01(.*?)\x00|\x02(english)\x00', re.DOTALL)
         matches = pattern.finditer(chunk)
         
         words = []
         for match in matches:
-            word = match.group(1) or b'english'
+            word = match.group(match.lastindex)
             if word in self.EXCLUDE_WORDS:
                 continue
             words.append(word.decode(errors='ignore'))
