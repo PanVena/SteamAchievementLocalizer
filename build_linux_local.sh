@@ -30,6 +30,13 @@ mkdir -p "$appdir/usr/bin" "$appdir/usr/share/icons/hicolor/256x256/apps" "$appd
     --distpath "$appdir/usr/bin" --workpath "$build_dir/work" --specpath "$build_dir" \
     --add-data "$PWD/assets:assets" SteamAchievementLocalizer.py
 
+# Keep Qt widget translations for the languages offered by the application.
+qt_translations="$appdir/usr/bin/SteamAchievementLocalizer/_internal/PyQt6/Qt6/translations"
+if [ -d "$qt_translations" ]; then
+    find "$qt_translations" -type f -name '*.qm' \
+        ! -name qtbase_uk.qm ! -name qtbase_pl.qm ! -name qtbase_zh_CN.qm -delete
+fi
+
 # Конвертація іконки
 echo -e "${YELLOW}Конвертація іконки...${NC}"
 if [ -f "assets/icon.ico" ]; then
@@ -100,11 +107,11 @@ echo -e "${YELLOW}Створення AppImage...${NC}"
 appimage_name="SteamAchievementLocalizer-linux64.AppImage"
 
 # Спроба створити AppImage (з fallback для FUSE)
-if ARCH=x86_64 ./appimagetool "$appdir" "$appimage_name" 2>/dev/null; then
+if ARCH=x86_64 ./appimagetool --comp xz "$appdir" "$appimage_name" 2>/dev/null; then
     echo -e "${GREEN}AppImage створено (нативний режим)${NC}"
 else
     echo -e "${YELLOW}Нативний режим не вдався, використовую --appimage-extract-and-run...${NC}"
-    ARCH=x86_64 ./appimagetool --appimage-extract-and-run "$appdir" "$appimage_name"
+    ARCH=x86_64 ./appimagetool --appimage-extract-and-run --comp xz "$appdir" "$appimage_name"
     echo -e "${GREEN}AppImage створено (extract-and-run режим)${NC}"
 fi
 
