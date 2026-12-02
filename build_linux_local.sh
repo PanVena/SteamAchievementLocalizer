@@ -30,8 +30,6 @@ python3.12 -m nuitka SteamAchievementLocalizer.py --standalone \
     --remove-output \
     --output-dir=dist \
     --plugin-enable=pyqt6 \
-    --noinclude-dlls='PyQt6/Qt6/plugins/imageformats/libqpdf.so' \
-    --noinclude-dlls='libQt6Pdf.so*' \
     --include-data-dir=assets=assets \
     --include-package=certifi \
     --include-package-data=certifi \
