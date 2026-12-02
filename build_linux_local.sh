@@ -178,12 +178,29 @@ fi
 echo -e "${YELLOW}Створення AppImage...${NC}"
 appimage_name="SteamAchievementLocalizer-linux64.AppImage"
 
+# Use the most compatible compressor supported by the installed mksquashfs.
+if ! command -v mksquashfs &> /dev/null; then
+    echo -e "${RED}Помилка: mksquashfs не встановлено. Встановіть squashfs-tools.${NC}"
+    exit 1
+fi
+
+compression_help=$(mksquashfs -help-section compression 2>&1)
+if grep -Eq '^[[:space:]]*xz([[:space:]]|$)' <<< "$compression_help"; then
+    appimage_compression=xz
+elif grep -Eq '^[[:space:]]*zstd([[:space:]]|$)' <<< "$compression_help"; then
+    appimage_compression=zstd
+else
+    echo -e "${RED}Помилка: mksquashfs не підтримує xz або zstd.${NC}"
+    exit 1
+fi
+echo -e "${GREEN}Компресор AppImage: $appimage_compression${NC}"
+
 # Спроба створити AppImage (з fallback для FUSE)
-if ARCH=x86_64 ./appimagetool --comp xz "$appdir" "$appimage_name" 2>/dev/null; then
+if ARCH=x86_64 ./appimagetool --comp "$appimage_compression" "$appdir" "$appimage_name" 2>/dev/null; then
     echo -e "${GREEN}AppImage створено (нативний режим)${NC}"
 else
     echo -e "${YELLOW}Нативний режим не вдався, використовую --appimage-extract-and-run...${NC}"
-    ARCH=x86_64 ./appimagetool --appimage-extract-and-run --comp xz "$appdir" "$appimage_name"
+    ARCH=x86_64 ./appimagetool --appimage-extract-and-run --comp "$appimage_compression" "$appdir" "$appimage_name"
     echo -e "${GREEN}AppImage створено (extract-and-run режим)${NC}"
 fi
 
