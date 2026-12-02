@@ -4,6 +4,7 @@ import sys
 import re
 import os
 import json
+import lzma
 import time
 import webbrowser
 import subprocess
@@ -35,10 +36,10 @@ from plugins.update_cleanup import run_post_update_cleanup
 if sys.platform == "win32":
     import winreg
 
-APP_VERSION = "0.10.4" 
+APP_VERSION = "0.10.4"
 
 LOCALES_DIR = "assets/locales"
-STEAM_APP_LIST_CACHE = "assets/steam.api.allgamenames.json"
+STEAM_APP_LIST_CACHE = "assets/steam.api.allgamenames.json.xz"
 
 def load_available_locales():
     """Load available locales from the locales directory"""
@@ -2583,19 +2584,8 @@ class BinParserGUI(QMainWindow):
         return version_number
 
     def load_steam_game_names(self):
-        """Load Steam game names from JSON file"""
-        json_path = resource_path("assets/steam.api.allgamenames.json")
-        try:
-            with open(json_path, 'r', encoding='utf-8') as f:
-                data = json.load(f)
-                # Create a dictionary mapping appid to name for fast lookup
-                games_dict = {}
-                for app in data.get('applist', {}).get('apps', []):
-                    games_dict[str(app['appid'])] = app['name']
-                return games_dict
-        except Exception as e:
-            print(f"Failed to load Steam game names: {e}")
-            return {}
+        """Load Steam game names from the bundled app list."""
+        return self.load_steam_app_list()
     
     def show_progress(self, message=None, total=1):
         """Show progress bar in status bar for batch operations"""
@@ -2627,17 +2617,18 @@ class BinParserGUI(QMainWindow):
         QApplication.processEvents()
 
     def load_steam_app_list(self):
-        """Load Steam app list from local cache"""
+        """Load Steam app list from the bundled compressed JSON cache."""
         cache_path = resource_path(STEAM_APP_LIST_CACHE)
-        if os.path.exists(cache_path):
-            try:
-                with open(cache_path, 'r', encoding='utf-8') as f:
-                    data = json.load(f)
-                    # Convert list to dict for O(1) lookup: {appid: name}
-                    return {str(app['appid']): app['name'] for app in data.get('applist', {}).get('apps', [])}
-            except Exception:
-                pass
-        return {}
+        try:
+            with lzma.open(cache_path, 'rt', encoding='utf-8') as f:
+                data = json.load(f)
+            return {
+                str(app['appid']): app['name']
+                for app in data.get('applist', {}).get('apps', [])
+            }
+        except (OSError, EOFError, lzma.LZMAError, json.JSONDecodeError, KeyError, TypeError, AttributeError) as e:
+            print(f"Failed to load Steam game names from {cache_path}: {e}")
+            return {}
 
     @property
     def steam_app_names(self):

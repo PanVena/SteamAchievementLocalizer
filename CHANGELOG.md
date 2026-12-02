@@ -5,7 +5,27 @@ All notable changes to Steam Achievement Localizer will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.10.4] - 2026-12-02
+## [0.10.5] - 2026-12-02
+
+### Fixed
+
+- Windows PyInstaller builds no longer use `--strip`, which PyInstaller does not recommend on Windows.
+
+### Changed
+
+- Linux AppImages now use PyInstaller, with one packaging script shared by local builds and GitHub Actions.
+- AppImages use zstd compression supported by the AppImage packaging tool, which retries in extract-and-run mode when native execution fails.
+- The bundled Steam game catalog is XZ-compressed while retaining offline lookup across platforms.
+- Linux and macOS bundles exclude unused Qt modules and payloads; Linux builds also trim unused Qt translations and strip debugging symbols.
+- Windows release ZIP packages use maximum compression.
+
+### Infrastructure
+
+- Windows, Linux, and macOS builds run in parallel. After all succeed, the workflow creates or updates a draft GitHub release containing the three platform packages; it does not publish automatically or overwrite a published release.
+- Manual branch-preview builds package the selected branch commit and create a uniquely tagged draft for pre-merge testing.
+- macOS package metadata and Windows executable version metadata are generated from `APP_VERSION`.
+
+## [0.10.4] - 2026-12-02 - deleted
 
 ### Fixed
 

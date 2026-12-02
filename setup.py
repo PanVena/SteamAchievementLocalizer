@@ -6,16 +6,18 @@ from setuptools import setup
 import os
 
 # Get version from source
-VERSION = "0.10.4"
+VERSION = None
 with open("SteamAchievementLocalizer.py", "r", encoding="utf-8") as f:
     for line in f:
-        if "APP_VERSION" in line:
+        if line.startswith("APP_VERSION = "):
             VERSION = line.split('"')[1]
             break
+if VERSION is None:
+    raise RuntimeError("APP_VERSION not found in SteamAchievementLocalizer.py")
 
 APP = ['SteamAchievementLocalizer.py']
 DATA_FILES = [
-    ('assets', ['assets/icon.icns']),
+    ('assets', ['assets/icon.icns', 'assets/steam.api.allgamenames.json.xz']),
     ('assets/locales', [
         'assets/locales/lang_en.json',
         'assets/locales/lang_pl.json',
@@ -28,7 +30,6 @@ DATA_FILES = [
         'assets/themes/femboy.json',
         'assets/themes/light.json',
         'assets/themes/system.json',
-        'assets/steam.api.allgamenames.json',
     ]),
 ]
 
@@ -86,6 +87,33 @@ OPTIONS = {
         'numpy',
         'pandas',
         'packaging',
+        'PyQt6.QtPdf',
+        'PyQt6.QtOpenGL',
+        'PyQt6.QtOpenGLWidgets',
+        'PyQt6.QtQml',
+        'PyQt6.QtQuick',
+        'PyQt6.QtQuickWidgets',
+        'PyQt6.QtSql',
+        'PyQt6.QtTest',
+        'PyQt6.Qt3DCore',
+        'PyQt6.Qt3DInput',
+        'PyQt6.Qt3DLogic',
+        'PyQt6.Qt3DRender',
+        'PyQt6.Qt3DAnimation',
+        'PyQt6.QtBluetooth',
+        'PyQt6.QtNfc',
+        'PyQt6.QtNetworkAuth',
+        'PyQt6.QtPositioning',
+        'PyQt6.QtSensors',
+        'PyQt6.QtSerialPort',
+        'PyQt6.QtMultimedia',
+        'PyQt6.QtMultimediaWidgets',
+        'PyQt6.QtWebEngineCore',
+        'PyQt6.QtWebEngineWidgets',
+        'PyQt6.QtWebSockets',
+        'PyQt6.QtDesigner',
+        'PyQt6.QtHelp',
+        'PyQt6.QtXml',
     ],
     'strip': True,
     'semi_standalone': False,
