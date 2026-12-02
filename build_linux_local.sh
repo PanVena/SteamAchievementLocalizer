@@ -184,7 +184,8 @@ if ! command -v mksquashfs &> /dev/null; then
     exit 1
 fi
 
-compression_help=$(mksquashfs -help-section compression 2>&1)
+# Parse the help text even if this mksquashfs build returns a non-zero status for help.
+compression_help=$(mksquashfs -help-section compression 2>&1 || true)
 if grep -Eq '^[[:space:]]*xz([[:space:]]|$)' <<< "$compression_help"; then
     appimage_compression=xz
 elif grep -Eq '^[[:space:]]*zstd([[:space:]]|$)' <<< "$compression_help"; then
