@@ -7,20 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.10.5] - 2026-12-02
 
+### Fixed
+
+- Windows PyInstaller builds no longer use `--strip`, which PyInstaller does not recommend on Windows.
+
 ### Changed
 
-- Linux AppImages now use PyInstaller. Local builds and GitHub Actions use the same packaging script.
-- AppImage packaging uses xz compression for broad compatibility and a smaller package.
-- The bundled Steam game catalog is compressed while retaining offline lookup across platforms.
-- Release packages exclude unused Qt modules and payloads, and strip debugging symbols from bundled binaries.
-- The Linux AppImage size was reduced from approximately 67 MB to 54 MB.
-- Windows ZIP packages use maximum compression.
+- Linux AppImages now use PyInstaller, with one packaging script shared by local builds and GitHub Actions.
+- AppImages use zstd compression supported by the AppImage packaging tool, which retries in extract-and-run mode when native execution fails.
+- The bundled Steam game catalog is XZ-compressed while retaining offline lookup across platforms.
+- Linux and macOS bundles exclude unused Qt modules and payloads; Linux builds also trim unused Qt translations and strip debugging symbols.
+- Windows release ZIP packages use maximum compression.
 
 ### Infrastructure
 
-- Windows, Linux, and macOS builds now run in parallel. Once all three succeed, the workflow creates or updates a GitHub release as a draft with all platform packages. It does not publish automatically and will not overwrite a published release.
-- A manual branch-preview mode builds the selected branch commit and creates a uniquely tagged draft for pre-merge testing.
-- macOS package metadata reads its version from `APP_VERSION`; the Windows release builder generates executable version metadata from the same value.
+- Windows, Linux, and macOS builds run in parallel. After all succeed, the workflow creates or updates a draft GitHub release containing the three platform packages; it does not publish automatically or overwrite a published release.
+- Manual branch-preview builds package the selected branch commit and create a uniquely tagged draft for pre-merge testing.
+- macOS package metadata and Windows executable version metadata are generated from `APP_VERSION`.
 
 ## [0.10.4] - 2026-12-02 - deleted
 

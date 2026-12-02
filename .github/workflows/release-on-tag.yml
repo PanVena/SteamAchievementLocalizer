@@ -170,7 +170,6 @@ jobs:
           pyinstaller SteamAchievementLocalizer.py `
             --noconfirm `
             --windowed `
-            --strip `
             --name SteamAchievementLocalizer `
             --icon assets/icon.ico `
             --version-file version_info.txt `
