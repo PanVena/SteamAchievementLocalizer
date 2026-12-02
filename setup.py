@@ -6,7 +6,7 @@ from setuptools import setup
 import os
 
 # Get version from source
-VERSION = None
+VERSION = "0.10.6"
 with open("SteamAchievementLocalizer.py", "r", encoding="utf-8") as f:
     for line in f:
         if line.startswith("APP_VERSION = "):
