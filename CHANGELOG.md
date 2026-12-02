@@ -7,10 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.10.5] - 2026-12-02
 
-### Fixed
-
-- Windows PyInstaller builds no longer use `--strip`, which PyInstaller does not recommend on Windows.
-
 ### Changed
 
 - Linux AppImages now use PyInstaller, with one packaging script shared by local builds and GitHub Actions.
